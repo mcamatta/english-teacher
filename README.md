@@ -1,6 +1,13 @@
 # English Teacher API
 
-Small Express + TypeScript API that acts as an “English teacher” chat assistant powered by **Gemini** (`@google/genai`) or **OpenRouter** and persists conversation history to **SQLite**.
+A TypeScript REST API that exposes an LLM-powered English teacher over HTTP. The codebase follows **hexagonal architecture**: the application core defines ports (`LlmClient`, `MessageRepository`, etc.) and use cases (`SendChatMessage`, `GetHistory`, `ResetHistory`), while adapters handle Express routing, SQLite persistence, and Gemini/OpenRouter integration. LLM providers are swappable behind a single port, and the test suite uses fakes (e.g. `FakeLlmClient`) for fast integration runs without calling real APIs.
+
+- **Hexagonal layering** — domain, application ports, and adapters live in `src/domain/`, `src/application/ports/`, and `src/adapters/`
+- **Use-case driven** — business logic in `src/application/usecases/` (`SendChatMessage`, `GetHistory`, `ResetHistory`)
+- **Swappable LLM** — `GoogleGenAiClient` or `OpenRouterClient` selected at startup via `LLM_PROVIDER` in `src/main.ts`
+- **Testability** — `test/fakes/FakeLlmClient.ts` and `test/integration/chat.test.ts`; optional real LLM smoke test via `npm run test:integration:llm`
+
+**Built with:** Express 5, TypeScript, SQLite, Zod validation, Vitest — LLM via Gemini (`@google/genai`) or OpenRouter.
 
 ## Features
 
