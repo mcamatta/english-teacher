@@ -4,6 +4,7 @@ import { openDatabase } from './adapters/persistence/sqlite/db';
 import { runMigrations } from './adapters/persistence/sqlite/migrations';
 import { SqliteMessageRepository } from './adapters/persistence/sqlite/SqliteMessageRepository';
 import { GoogleGenAiClient } from './adapters/llm/GoogleGenAiClient';
+import { OpenRouterClient } from './adapters/llm/OpenRouterClient';
 import { FileSystemPromptProvider } from './adapters/prompt/FileSystemPromptProvider';
 import { DefaultClock } from './adapters/common/DefaultClock';
 import { UuidIdGenerator } from './adapters/common/UuidIdGenerator';
@@ -15,8 +16,8 @@ import { createApp } from './adapters/http/app';
 async function main(): Promise<void> {
   const env = loadEnv();
 
-  if (!env.GEMINI_API_KEY) {
-    console.error('GEMINI_API_KEY is required. Copy .env.example to .env and fill in your key.');
+  if (!env.LLM_API_KEY) {
+    console.error('LLM_API_KEY is required. Copy .env.example to .env and fill in your key.');
     process.exit(1);
   }
 
@@ -25,12 +26,20 @@ async function main(): Promise<void> {
 
   const messageRepo = new SqliteMessageRepository(db);
 
-  const llmClient = new GoogleGenAiClient({
-    apiKey: env.GEMINI_API_KEY,
-    model: env.GENAI_MODEL,
-    temperature: env.GENAI_TEMPERATURE,
-    maxOutputTokens: env.GENAI_MAX_OUTPUT_TOKENS,
-  });
+  const llmClient =
+    env.LLM_PROVIDER === 'openrouter'
+      ? new OpenRouterClient({
+          apiKey: env.LLM_API_KEY,
+          model: env.LLM_MODEL,
+          temperature: env.LLM_TEMPERATURE,
+          maxOutputTokens: env.LLM_MAX_OUTPUT_TOKENS,
+        })
+      : new GoogleGenAiClient({
+          apiKey: env.LLM_API_KEY,
+          model: env.LLM_MODEL,
+          temperature: env.LLM_TEMPERATURE,
+          maxOutputTokens: env.LLM_MAX_OUTPUT_TOKENS,
+        });
 
   const promptProvider = new FileSystemPromptProvider(
     path.resolve(env.SYSTEM_PROMPT_PATH),
@@ -53,7 +62,7 @@ async function main(): Promise<void> {
 
   app.listen(env.PORT, () => {
     console.log(`English Teacher API listening on http://localhost:${env.PORT}`);
-    console.log(`Model: ${env.GENAI_MODEL} | DB: ${env.DB_PATH}`);
+    console.log(`Provider: ${env.LLM_PROVIDER} | Model: ${env.LLM_MODEL} | DB: ${env.DB_PATH}`);
   });
 }
 

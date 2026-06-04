@@ -5,10 +5,11 @@ dotenv.config();
 
 const envSchema = z.object({
   PORT: z.coerce.number().default(3000),
-  GEMINI_API_KEY: z.string().default(''),
-  GENAI_MODEL: z.string().default('gemini-2.5-flash'),
-  GENAI_TEMPERATURE: z.coerce.number().default(0.2),
-  GENAI_MAX_OUTPUT_TOKENS: z.coerce.number().default(800),
+  LLM_PROVIDER: z.enum(['gemini', 'openrouter']).default('gemini'),
+  LLM_API_KEY: z.string().min(1),
+  LLM_MODEL: z.string().default('gemini-2.5-flash'),
+  LLM_TEMPERATURE: z.coerce.number().default(0.2),
+  LLM_MAX_OUTPUT_TOKENS: z.coerce.number().default(800),
   DB_PATH: z.string().default('./data/app.db'),
   SYSTEM_PROMPT_PATH: z.string().default('./system-prompt.md'),
   RUN_LLM_INTEGRATION: z.string().default('0'),

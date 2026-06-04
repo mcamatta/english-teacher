@@ -1,10 +1,10 @@
 # English Teacher API
 
-Small Express + TypeScript API that acts as an “English teacher” chat assistant powered by **Google Gemini** (via `@google/genai`) and persists conversation history to **SQLite**.
+Small Express + TypeScript API that acts as an “English teacher” chat assistant powered by **Gemini** (`@google/genai`) or **OpenRouter** and persists conversation history to **SQLite**.
 
 ## Features
 
-- **Chat endpoint** backed by Gemini (`POST /chat`)
+- **Chat endpoint** backed by Gemini or OpenRouter (`POST /chat`)
 - **Conversation history** stored in SQLite (`GET /history`)
 - **Reset history** (`POST /reset`)
 - **Configurable prompt** via `system-prompt.md`
@@ -23,7 +23,7 @@ npm install
 cp .env.example .env
 ```
 
-Set `GEMINI_API_KEY` in `.env`, then run:
+Set `LLM_PROVIDER`, `LLM_API_KEY`, and `LLM_MODEL` in `.env`, then run:
 
 ```bash
 npm run dev
@@ -105,10 +105,11 @@ Response:
 The app loads env vars from `.env` at startup (see `src/config/env.ts`).
 
 - **`PORT`**: server port (default `3000`)
-- **`GEMINI_API_KEY`**: required
-- **`GENAI_MODEL`**: default `gemini-2.5-flash`
-- **`GENAI_TEMPERATURE`**: default `0.2`
-- **`GENAI_MAX_OUTPUT_TOKENS`**: default `800`
+- **`LLM_PROVIDER`**: `gemini` (default) or `openrouter`
+- **`LLM_API_KEY`**: required; use the API key for the selected provider
+- **`LLM_MODEL`**: default `gemini-2.5-flash` (for OpenRouter use namespaced ids such as `google/gemini-2.5-flash`)
+- **`LLM_TEMPERATURE`**: default `0.2`
+- **`LLM_MAX_OUTPUT_TOKENS`**: default `800`
 - **`DB_PATH`**: SQLite path (default `./data/app.db`)
 - **`SYSTEM_PROMPT_PATH`**: prompt file path (default `./system-prompt.md`)
 - **`RUN_LLM_INTEGRATION`**: enables the real LLM integration test when set to `1`
@@ -149,11 +150,11 @@ Run tests in watch mode:
 npm run test:watch
 ```
 
-Run the real Gemini smoke test (requires valid credentials):
+Run the real provider smoke test (Gemini or OpenRouter, based on `.env`):
 
 ```bash
 cp .env.example .env
-# fill GEMINI_API_KEY, then:
+# fill LLM_PROVIDER, LLM_API_KEY and LLM_MODEL, then:
 npm run test:integration:llm
 ```
 
@@ -163,6 +164,6 @@ npm run test:integration:llm
 - `src/application/usecases/`: use-cases (`SendChatMessage`, `GetHistory`, `ResetHistory`)
 - `src/application/ports/`: interfaces for persistence, LLM, clock, id generation, prompt provider
 - `src/adapters/persistence/sqlite/`: SQLite DB + repository + migrations
-- `src/adapters/llm/`: Gemini client wrapper
+- `src/adapters/llm/`: Gemini and OpenRouter client wrappers
 - `src/domain/`: core domain types (`Message`)
 

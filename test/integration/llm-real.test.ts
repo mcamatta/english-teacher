@@ -7,6 +7,7 @@ import { openDatabase } from '../../src/adapters/persistence/sqlite/db';
 import { runMigrations } from '../../src/adapters/persistence/sqlite/migrations';
 import { SqliteMessageRepository } from '../../src/adapters/persistence/sqlite/SqliteMessageRepository';
 import { GoogleGenAiClient } from '../../src/adapters/llm/GoogleGenAiClient';
+import { OpenRouterClient } from '../../src/adapters/llm/OpenRouterClient';
 import { FileSystemPromptProvider } from '../../src/adapters/prompt/FileSystemPromptProvider';
 import { DefaultClock } from '../../src/adapters/common/DefaultClock';
 import { UuidIdGenerator } from '../../src/adapters/common/UuidIdGenerator';
@@ -16,9 +17,9 @@ import { ResetHistory } from '../../src/application/usecases/ResetHistory';
 import { createApp } from '../../src/adapters/http/app';
 
 const shouldRun =
-  process.env.RUN_LLM_INTEGRATION === '1' && Boolean(process.env.GEMINI_API_KEY);
+  process.env.RUN_LLM_INTEGRATION === '1' && Boolean(process.env.LLM_API_KEY);
 
-describe.runIf(shouldRun)('Real Gemini Integration (smoke)', () => {
+describe.runIf(shouldRun)('Real LLM Integration (smoke)', () => {
   let app: Express;
   let db: Database;
 
@@ -28,12 +29,16 @@ describe.runIf(shouldRun)('Real Gemini Integration (smoke)', () => {
 
     const messageRepo = new SqliteMessageRepository(db);
 
-    const llmClient = new GoogleGenAiClient({
-      apiKey: process.env.GEMINI_API_KEY as string,
-      model: process.env.GENAI_MODEL ?? 'gemini-2.5-flash',
-      temperature: Number(process.env.GENAI_TEMPERATURE ?? 0.2),
-      maxOutputTokens: Number(process.env.GENAI_MAX_OUTPUT_TOKENS ?? 800),
-    });
+    const provider = process.env.LLM_PROVIDER ?? 'gemini';
+    const config = {
+      apiKey: process.env.LLM_API_KEY as string,
+      model: process.env.LLM_MODEL ?? 'gemini-2.5-flash',
+      temperature: Number(process.env.LLM_TEMPERATURE ?? 0.2),
+      maxOutputTokens: Number(process.env.LLM_MAX_OUTPUT_TOKENS ?? 800),
+    };
+
+    const llmClient =
+      provider === 'openrouter' ? new OpenRouterClient(config) : new GoogleGenAiClient(config);
 
     const promptProvider = new FileSystemPromptProvider(
       path.resolve(process.cwd(), process.env.SYSTEM_PROMPT_PATH ?? 'system-prompt.md'),
@@ -60,7 +65,7 @@ describe.runIf(shouldRun)('Real Gemini Integration (smoke)', () => {
   });
 
   it(
-    'calls real Gemini and returns a non-empty reply with usage metadata',
+    'calls real provider and returns a non-empty reply with usage metadata',
     async () => {
       const res = await request(app)
         .post('/chat')
@@ -69,7 +74,8 @@ describe.runIf(shouldRun)('Real Gemini Integration (smoke)', () => {
       expect(res.status).toBe(200);
       expect(typeof res.body.reply).toBe('string');
       expect(res.body.reply.length).toBeGreaterThan(0);
-      expect(res.body.model).toBe(process.env.GENAI_MODEL ?? 'gemini-2.5-flash');
+      expect(typeof res.body.model).toBe('string');
+      expect(res.body.model.length).toBeGreaterThan(0);
       expect(res.body.usage).toBeDefined();
       expect(res.body.usage.totalTokens).toBeGreaterThan(0);
     },

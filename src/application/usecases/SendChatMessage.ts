@@ -37,13 +37,13 @@ export class SendChatMessage {
     await this.messageRepo.save(userMessage);
 
     const rawHistory = await this.messageRepo.findLastN(this.contextWindowSize);
-    console.log('rawHistory', rawHistory);
+
     // Gemini requires conversation history to start with a user message
     const firstUserIdx = rawHistory.findIndex((m) => m.role === 'user');
     const history = firstUserIdx > 0 ? rawHistory.slice(firstUserIdx) : rawHistory;
 
     const llmReply = await this.llmClient.chat(systemPrompt, history);
-    console.log('llmReply', llmReply);
+
     const assistantMessage: Message = {
       id: this.idGenerator.generate(),
       role: 'assistant',
