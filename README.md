@@ -129,6 +129,29 @@ Edit `system-prompt.md` to change the teacher behavior and formatting rules (the
 npm run dev
 ```
 
+### Docker (dev)
+
+Run the API in a container with hot reload (`tsx watch`), persisting SQLite under `./data` and using your local `.env`.
+
+**Prerequisites:** Docker and Docker Compose.
+
+```bash
+cp .env.example .env
+# fill LLM_PROVIDER, LLM_API_KEY, and LLM_MODEL
+docker compose up --build
+```
+
+The server listens on `http://localhost:3000` (or the `PORT` in `.env`).
+
+Verify:
+
+```bash
+curl -sS http://localhost:3000/history
+curl -sS -X POST "http://localhost:3000/chat" \
+  -H "Content-Type: application/json" \
+  -d '{"message":"hello teacher"}'
+```
+
 ## Build & run (production)
 
 ```bash
